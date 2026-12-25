@@ -1,7 +1,7 @@
 # FPGA RTL
 
 SystemVerilog implementation of the CIRRADIO FPGA firmware for the Zynq-7045 PL.
-All modules have XSim testbenches that pass in batch simulation.
+The AD9361 board interface still needs Vivado integration and timing verification.
 
 ## Modules
 
@@ -12,11 +12,23 @@ status, RSSI, hop counter, per-slot error counts). Register offsets are the
 single source of truth — kept in sync with `software/embedded/drivers/axi_regs.hpp`
 by `fpga/scripts/check_regmap.py`.
 
-### `ad9361_if` — AD9361 LVDS Interface
-Bridges the Zynq-7045 fabric and the AD9361 transceiver over the 6-bit DDR
-LVDS interface. RX: IBUFDS → ISERDESE2 → XPM FIFO CDC → AXI-stream to PS.
-TX: AXI-stream from PS → XPM FIFO CDC → OSERDESE2 DDR serialiser → OBUFDS.
-FB_CLK loopback provided via ODDR + OBUFDS for AD9361 TX timing alignment.
+### `ad9361_board` and `ad9361_if`
+
+The board wrapper exposes the physical LVDS, SPI0 and GPIO pins assigned
+in `constraints/pinout.xdc`. Regenerate that file with
+`python3 hardware/cirradio-devboard/radio_pins.py` from the repository root.
+Keep the physical signal names when connecting the system top. The PS
+block design must provide SPI0 master signals through EMIO, GPIO controls
+and the AXI stream endpoints. Route `data_clk_buffered` to the input of
+the SERDES clock network. That network, clock lock/reset handling and
+board timing constraints remain open.
+
+The current data path uses only two of four ISERDES samples and fills
+only D1 of each SDR OSERDES. Verify or correct the framing and forwarded
+clock against the selected AD9361 DDR mode before relying on data transfer.
+RX currently packs I into bits 23–12 and Q into 11–0 of the 32-bit FIFO
+word. TX reads I from bits 31–20 and Q from 15–4. Direct loopback needs
+repacking or a common stream format.
 
 ### `channelizer` — DDC/DUC with CIC + FIR
 Digital down/up converter for the 225–512 MHz UHF band. RX: CIC decimator

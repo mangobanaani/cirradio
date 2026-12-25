@@ -16,15 +16,15 @@ module ad9361_if (
     input  logic        s_axis_tx_tvalid,
     output logic        s_axis_tx_tready,
     input  logic        iserdes_clk,
-    input  logic        iserdes_clk_div
+    input  logic        iserdes_clk_div,
+    output logic        data_clk_buffered
 );
-    // RX: IBUFDS -> ISERDESE2 for DATA_CLK
-    logic data_clk_int;
-    IBUFDS #(.DIFF_TERM("TRUE"), .IOSTANDARD("LVDS_25"))
-        ibuf_clk (.O(data_clk_int), .I(data_clk_p), .IB(data_clk_n));
+    // Return the input buffer output to the board clock network.
+    IBUFDS #(.DIFF_TERM("TRUE"), .IOSTANDARD("LVDS"))
+        ibuf_clk (.O(data_clk_buffered), .I(data_clk_p), .IB(data_clk_n));
 
     logic rx_frame_ser;
-    IBUFDS #(.DIFF_TERM("TRUE"), .IOSTANDARD("LVDS_25"))
+    IBUFDS #(.DIFF_TERM("TRUE"), .IOSTANDARD("LVDS"))
         ibuf_rxf (.O(rx_frame_ser), .I(rx_frame_p), .IB(rx_frame_n));
 
     // ISERDESE2 for each data bit: DDR -> 2 parallel bits per clk
@@ -33,7 +33,7 @@ module ad9361_if (
     generate
         for (b = 0; b < 6; b++) begin : gen_iserdes
             logic p0_d_int;
-            IBUFDS #(.DIFF_TERM("TRUE"), .IOSTANDARD("LVDS_25"))
+            IBUFDS #(.DIFF_TERM("TRUE"), .IOSTANDARD("LVDS"))
                 ibuf_d (.O(p0_d_int), .I(p0_d_p[b]), .IB(p0_d_n[b]));
             ISERDESE2 #(
                 .DATA_RATE("DDR"), .DATA_WIDTH(4),
@@ -226,7 +226,7 @@ module ad9361_if (
                 .SHIFTOUT1(), .SHIFTOUT2(),
                 .OFB(), .TFB(), .TQ()
             );
-            OBUFDS #(.IOSTANDARD("LVDS_25"))
+            OBUFDS #(.IOSTANDARD("LVDS"))
                 obuf_d (.O(p0_tx_p[t]), .OB(p0_tx_n[t]), .I(tx_bit_p));
         end
     endgenerate
@@ -249,7 +249,7 @@ module ad9361_if (
         .SHIFTOUT1(), .SHIFTOUT2(),
         .OFB(), .TFB(), .TQ()
     );
-    OBUFDS #(.IOSTANDARD("LVDS_25"))
+    OBUFDS #(.IOSTANDARD("LVDS"))
         obuf_txf (.O(tx_frame_p), .OB(tx_frame_n), .I(tx_frame_out));
 
     // FB_CLK: loopback of DATA_CLK to AD9361 for TX timing alignment
@@ -257,7 +257,7 @@ module ad9361_if (
     ODDR #(.DDR_CLK_EDGE("SAME_EDGE"), .INIT(1'b0))
         oddr_fb (.Q(fb_clk_out), .C(iserdes_clk_div),
                  .CE(1'b1), .D1(1'b1), .D2(1'b0), .R(1'b0), .S(1'b0));
-    OBUFDS #(.IOSTANDARD("LVDS_25"))
+    OBUFDS #(.IOSTANDARD("LVDS"))
         obuf_fb (.O(fb_clk_p), .OB(fb_clk_n), .I(fb_clk_out));
 
 endmodule
