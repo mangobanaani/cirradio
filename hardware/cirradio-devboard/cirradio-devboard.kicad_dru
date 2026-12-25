@@ -1,0 +1,7 @@
+(version 1)
+(rule "HDI signal spacing"
+    (condition "A.NetClass == 'HDI' || B.NetClass == 'HDI'")
+    (constraint clearance (min 0.10mm)))
+(rule "HDI trace width"
+    (condition "A.NetClass == 'HDI'")
+    (constraint track_width (min 0.10mm)))

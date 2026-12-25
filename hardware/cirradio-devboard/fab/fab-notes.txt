@@ -1,3 +1,8 @@
+OBSOLETE ARCHIVE — DO NOT FABRICATE
+The following specifications refer to the retired ten-layer sketch.
+The active eight-layer PCB is an unrouted placement draft.
+See hardware/README.md for the current provisional stackup.
+
 CIRRADIO Dev Board v1.0
 Fabrication Notes
 
